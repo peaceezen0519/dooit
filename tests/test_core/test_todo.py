@@ -162,6 +162,20 @@ def test_due_date_util(create_workspace, create_todo):
     assert t.status == "completed"
 
 
+def test_due_today_compares_the_whole_date(create_todo):
+    t = create_todo()
+    today = datetime.now()
+
+    t.due = today.replace(year=today.year + 4)
+    assert not t.is_due_today()
+
+    t.due = today - timedelta(days=1461)
+    assert not t.is_due_today()
+
+    t.due = today.replace(hour=0, minute=0)
+    assert t.is_due_today()
+
+
 def test_tags(create_workspace, create_todo):
     w = create_workspace()
     t = w.add_todo()
