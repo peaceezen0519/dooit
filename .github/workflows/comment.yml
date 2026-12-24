@@ -4,6 +4,7 @@ on:
     types: [closed]
 jobs:
   add-comment:
+    if: github.repository == 'dooit-org/dooit'
     runs-on: ubuntu-latest
     permissions:
       issues: write
