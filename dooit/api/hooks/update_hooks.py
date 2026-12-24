@@ -1,6 +1,19 @@
 from datetime import datetime
+from typing import Iterator, List
 from sqlalchemy import event, update
 from ..todo import Todo
+
+
+def _descendants(todo: Todo) -> Iterator[Todo]:
+    for child in todo.todos:
+        yield child
+        yield from _descendants(child)
+
+
+def _set_pending(connection, todos: List[Todo], pending: bool) -> None:
+    if todos:
+        query = update(Todo).where(Todo.id.in_([i.id for i in todos]))
+        connection.execute(query.values(pending=pending))
 
 
 @event.listens_for(Todo, "before_update")
@@ -8,11 +21,11 @@ def update_children_to_pending(_, connection, target: Todo):
     if not target.pending:
         return
 
-    if any(todo.pending for todo in target.todos):
+    children = list(_descendants(target))
+    if any(todo.pending for todo in children):
         return
 
-    query = update(Todo).where(Todo.parent_todo_id == target.id).values(pending=True)
-    connection.execute(query)
+    _set_pending(connection, children, True)
 
 
 @event.listens_for(Todo, "before_update")
@@ -20,31 +33,37 @@ def update_children_to_completed(_, connection, target: Todo):
     if target.pending:
         return
 
-    query = update(Todo).where(Todo.parent_todo_id == target.id).values(pending=False)
-    connection.execute(query)
+    _set_pending(connection, list(_descendants(target)), False)
 
 
+@event.listens_for(Todo, "before_insert")
 @event.listens_for(Todo, "before_update")
-def update_parent_to_pending(mapper, connection, target: Todo):
-    if not target.pending or not target.parent_todo:
+def update_parents_to_pending(mapper, connection, target: Todo):
+    # new todos have no value yet, they are pending by default
+    if target.is_completed:
         return
 
-    query = update(Todo).where(Todo.id == target.parent_todo_id).values(pending=True)
-    connection.execute(query)
-
-
-@event.listens_for(Todo, "before_update")
-def update_parent_to_completed(mapper, connection, target: Todo):
-    if target.pending or not target.parent_todo:
-        return
-
+    parents = []
     parent = target.parent_todo
-    all_sibling_completed = all([not sibling.pending for sibling in parent.todos])
-    if all_sibling_completed:
-        query = (
-            update(Todo).where(Todo.id == target.parent_todo_id).values(pending=False)
-        )
-        connection.execute(query)
+    while parent:
+        parents.append(parent)
+        parent = parent.parent_todo
+
+    _set_pending(connection, parents, True)
+
+
+@event.listens_for(Todo, "before_update")
+def update_parents_to_completed(mapper, connection, target: Todo):
+    if target.pending:
+        return
+
+    completed = []
+    child, parent = target, target.parent_todo
+    while parent and not any(i.pending for i in parent.todos if i is not child):
+        completed.append(parent)
+        child, parent = parent, parent.parent_todo
+
+    _set_pending(connection, completed, False)
 
 
 @event.listens_for(Todo, "before_update")
