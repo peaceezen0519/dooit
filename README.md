@@ -1,3 +1,5 @@
+> **This is a copy of [dooit](https://github.com/dooit-org/dooit) by kraanzu.** Go there for updates, questions and issues.
+
 ![DOOIT](imgs/banner.png)
 
 # Dooit ✔️
