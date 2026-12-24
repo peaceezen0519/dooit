@@ -5,6 +5,7 @@ from collections import defaultdict
 from pathlib import Path
 from typing import TYPE_CHECKING, Callable, List, Optional, Type
 from platformdirs import user_config_dir
+from textual.app import ScreenStackError
 from textual.css.query import NoMatches
 
 from dooit.ui.api.event_handlers import DOOIT_EVENT_ATTR, DOOIT_TIMER_ATTR
@@ -51,7 +52,8 @@ class PluginManager:
         try:
             if bar := getattr(self.app, "bar", None):
                 bar.refresh()
-        except NoMatches:
+        except (NoMatches, ScreenStackError):
+            # There is no bar yet, or the app is closing
             pass
 
     def on_event(self, event: DooitEvent):

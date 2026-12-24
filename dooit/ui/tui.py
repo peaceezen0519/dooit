@@ -84,7 +84,8 @@ class Dooit(App):
             for tree in trees:
                 tree.force_refresh()
 
-        if manager.has_changed():
+        # There are no screens left while the app is closing
+        if self.screen_stack and manager.has_changed():
             refresh_all_trees()
 
     @on(DooitEvent)
