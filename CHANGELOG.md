@@ -15,6 +15,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Adding, moving and removing items could mix up the order of the list
 - Completing or reopening a todo only changed the status one level up and down
 - Pasting an item put the copy in the wrong place, or lost the items below it
+- Quitting could end in an error when the clock in the status bar changed at that moment
 
 ### Changed
 
