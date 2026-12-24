@@ -1,4 +1,4 @@
-from typing import TYPE_CHECKING, Optional, Union
+from typing import TYPE_CHECKING, Any, Dict, Optional, Tuple, Union
 from datetime import datetime, time, timedelta
 from typing import List
 from sqlalchemy import ForeignKey, select, nulls_last
@@ -9,6 +9,9 @@ from .manager import manager
 
 if TYPE_CHECKING:  # pragma: no cover
     from dooit.api.workspace import Workspace
+
+# The values of a todo, and the same for each todo below it
+TodoData = Tuple[Dict[str, Any], List[Any]]
 
 
 class Todo(DooitModel):
@@ -187,49 +190,50 @@ class Todo(DooitModel):
         query = select(Todo)
         return list(manager.session.execute(query).scalars().all())
 
-    @staticmethod
-    def clone_from_id(id: int, order_index: int) -> "Todo":
-        todo = Todo.from_id(str(id))
+    def _get_copy_data(self) -> TodoData:
+        """
+        The values of this todo and of all the todos below it
+        """
+
         fields = ["description", "due", "effort", "recurrence", "urgency", "pending"]
-        attrs = {field: getattr(todo, field) for field in fields}
-        attrs.update(
-            {
-                "parent_workspace": todo.parent_workspace,
-                "parent_todo": todo.parent_todo,
-                "order_index": order_index,
-            }
-        )
-        new_todo = Todo(**attrs)
-        new_todo.save()
+        values = {field: getattr(self, field) for field in fields}
+        return values, [todo._get_copy_data() for todo in self.todos]
 
-        # Clone all child todos recursively
-        for i, child_todo in enumerate(todo.todos):
-            attrs = {field: getattr(child_todo, field) for field in fields}
-            attrs["parent_todo"] = new_todo
-            child_clone = Todo(**attrs)
-            child_clone.save()
+    @classmethod
+    def _create_copy(
+        cls,
+        data: TodoData,
+        parent: Union["Workspace", "Todo"],
+        order_index: int = -1,
+    ) -> "Todo":
+        values, children = data
+        key = "parent_todo" if isinstance(parent, Todo) else "parent_workspace"
 
-            # Recursively clone any nested todos
-            for grandchild in child_todo.todos:
-                Todo._clone_todo_recursively(grandchild, child_clone)
+        todo = cls(**values, **{key: parent}, order_index=order_index)
+        todo.save()
 
-        return new_todo
+        for child in children:
+            cls._create_copy(child, todo)
+
+        return todo
 
     @staticmethod
-    def _clone_todo_recursively(source_todo: "Todo", parent_clone: "Todo") -> None:
-        fields = [
-            "description",
-            "due",
-            "effort",
-            "recurrence",
-            "urgency",
-            "pending",
-            "order_index",
-        ]
-        attrs = {field: getattr(source_todo, field) for field in fields}
-        attrs["parent_todo"] = parent_clone
-        todo_clone = Todo(**attrs)
-        todo_clone.save()
+    def clone_from_id(
+        id: int,
+        order_index: int,
+        parent: Union["Workspace", "Todo", None] = None,
+    ) -> "Todo":
+        """
+        Copy a todo with everything below it
 
-        for child in source_todo.todos:
-            Todo._clone_todo_recursively(child, todo_clone)
+        Args:
+            id: The todo to copy
+            order_index: The place of the copy among its siblings
+            parent: Where to put the copy (default: next to the original)
+        """
+
+        todo = Todo.from_id(str(id))
+
+        # Read everything first: the copy can end up below the original
+        data = todo._get_copy_data()
+        return Todo._create_copy(data, parent or todo.parent, order_index)

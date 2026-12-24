@@ -1,4 +1,4 @@
-from typing import TYPE_CHECKING, Optional
+from typing import TYPE_CHECKING, Optional, Type
 from textual import on
 from textual.widgets.option_list import Option
 
@@ -29,6 +29,10 @@ class WorkspacesTree(ModelTree[Workspace, WorkspaceRenderDict]):
 
     def is_node_expaned(self, _id: str) -> bool:
         return super().is_node_expaned(_id) or self.api.vars.always_expand_workspaces
+
+    @property
+    def _model_class(self) -> Type[Workspace]:
+        return Workspace
 
     @property
     def formatter(self) -> "WorkspaceFormatter":

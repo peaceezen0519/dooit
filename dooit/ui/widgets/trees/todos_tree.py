@@ -1,4 +1,4 @@
-from typing import TYPE_CHECKING, Optional, Union
+from typing import TYPE_CHECKING, Optional, Type, Union
 from textual import on
 from textual.widgets.option_list import Option
 
@@ -28,6 +28,10 @@ class TodosTree(ModelTree[Model, TodoRenderDict]):
 
     def is_node_expaned(self, _id: str) -> bool:
         return super().is_node_expaned(_id) or self.api.vars.always_expand_todos
+
+    @property
+    def _model_class(self) -> Type[Todo]:
+        return Todo
 
     @property
     def formatter(self) -> "TodoFormatter":

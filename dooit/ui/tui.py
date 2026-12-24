@@ -1,5 +1,5 @@
 from pathlib import Path
-from typing import Optional
+from typing import Optional, Tuple, Type, Union
 from textual import on
 from textual.app import App
 from textual.binding import Binding
@@ -12,7 +12,7 @@ from dooit.ui.screens import MainScreen, HelpScreen
 from dooit.ui.widgets.trees.model_tree import ModelTree
 from dooit.utils import CssManager
 from .api import DooitAPI
-from ..api import manager
+from ..api import Todo, Workspace, manager
 
 PRINTABLE = (
     "0123456789"
@@ -42,6 +42,7 @@ class Dooit(App):
         super().__init__(watch_css=True)
         self.dooit_mode: ModeType = "NORMAL"
         self.config = config
+        self.model_clipboard: Optional[Tuple[Type[Union[Todo, Workspace]], int]] = None
         manager.connect(db_path)
 
     async def base_setup(self):
