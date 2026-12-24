@@ -88,7 +88,7 @@ def todo_due_formatter(due, _):
 
     text = due.strftime("%Y-%m-%d")
 
-    if due.hour:
+    if due.hour or due.minute:
         text += f" ({due.strftime('%H:%M')})"
 
     return text

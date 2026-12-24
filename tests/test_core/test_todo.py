@@ -3,6 +3,7 @@ from datetime import datetime, timedelta
 from pytest import raises, mark
 from dooit.api.exceptions import NoParentError, MultipleParentError
 from dooit.api import Todo, Workspace
+from dooit.utils.default_config import todo_due_formatter
 from tests.test_core.core_base import *  # noqa
 
 
@@ -174,6 +175,35 @@ def test_due_today_compares_the_whole_date(create_todo):
 
     t.due = today.replace(hour=0, minute=0)
     assert t.is_due_today()
+
+
+def test_date_without_time_is_overdue_the_day_after(create_todo):
+    t = create_todo()
+    today = datetime.now().replace(hour=0, minute=0, second=0, microsecond=0)
+
+    t.due = today
+    assert t.is_due_today()
+    assert not t.is_overdue
+    assert t.status == "pending"
+
+    t.due = today - timedelta(days=1)
+    assert t.is_overdue
+    assert t.status == "overdue"
+
+
+def test_date_with_time_is_overdue_after_that_time(create_todo):
+    t = create_todo()
+
+    t.due = datetime.now() - timedelta(seconds=1)
+    assert t.is_overdue
+
+    t.due = datetime.now() + timedelta(minutes=5)
+    assert not t.is_overdue
+
+
+def test_due_formatter_shows_times_after_midnight():
+    assert todo_due_formatter(datetime(2026, 1, 2), None) == "2026-01-02"
+    assert todo_due_formatter(datetime(2026, 1, 2, 0, 30), None) == "2026-01-02 (00:30)"
 
 
 def test_tags(create_workspace, create_todo):
