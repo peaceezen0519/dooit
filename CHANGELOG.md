@@ -5,6 +5,21 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+# 3.4.0
+
+### Fixed
+
+- A todo due today was only recognised when the day of the month matched, so the 5th of any month counted
+- A todo due today without a time was overdue from midnight on. It now is when the day is over
+- Times from 00:01 to 00:59 were not shown
+- Adding, moving and removing items could mix up the order of the list
+- Completing or reopening a todo only changed the status one level up and down
+- Pasting an item put the copy in the wrong place, or lost the items below it
+
+### Changed
+
+- The tests run on every push and pull request, on Python 3.9 to 3.14
+
 # 3.3.4
 
 - Fixed a but where keybind where freezing the ui (#246)
