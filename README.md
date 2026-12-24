@@ -13,7 +13,22 @@
 
 -----------------------------
 
-For installation and configuration, check out [the wiki](https://dooit-org.github.io/dooit/)
+# Installation 📦
+
+You need Python 3.9 or newer. This installs version 3.4.0 from this copy:
+
+```bash
+pip install git+https://github.com/peaceezen0519/dooit@v3.4.0
+```
+
+Or, with [uv](https://docs.astral.sh/uv/), as a separate tool:
+
+```bash
+uv tool install git+https://github.com/peaceezen0519/dooit@v3.4.0
+```
+
+`pip install dooit` installs the original project's version, without the changes made here.
+The other ways to install it, and how to configure it, are in [the wiki](https://dooit-org.github.io/dooit/).
 
 # Features 🌟
 
@@ -26,7 +41,55 @@ For installation and configuration, check out [the wiki](https://dooit-org.githu
 **Note: See [CHANGELOG.md](CHANGELOG.md) to get more details on changes and feature additions!**
 
 # Usage and configuration :gear:
+
+```bash
+dooit                      # open your todos
+dooit --db work.db         # use another file for the todos
+dooit --config my.py       # use another config file
+dooit config-loc           # show where the config file belongs
+```
+
 After launching the app, You can press the `?` key to know the keybindings!
+
+| Key | What it does |
+| --- | --- |
+| `a` / `A` | add an item next to / below the highlighted one |
+| `i`, `d`, `r`, `e` | edit the description, due date, recurrence, effort |
+| `c` | complete a todo, or open it again |
+| `j` / `k`, `J` / `K` | go down / up, move the item down / up |
+| `z` | show or hide the items below |
+| `Y`, `p` / `P` | copy an item with everything below it, paste it below / above the highlighted one |
+| `+` / `-` | change the urgency |
+| `xx` | remove an item |
+| `tab` | switch between workspaces and todos |
+| `ctrl+q` | quit |
+
+## Example
+
+Start with an empty list (`dooit --db example.db`) and type:
+
+| Type this | What happens |
+| --- | --- |
+| `a` `Home` `enter` | adds the workspace "Home" |
+| `tab` | goes to its todos |
+| `a` `Buy paint` `enter` | adds a todo |
+| `d` `2027-01-05 18:00` `enter` | sets its due date |
+| `a` `Paint the kitchen` `enter` | adds a second todo |
+| `A` `Move the table` `enter` | adds a todo below it |
+| `a` `Cover the floor` `enter` | adds another one next to that |
+| `c` | completes it |
+
+The list then looks like this:
+
+```
+┏━ Workspaces ━━━┓┏━ Todos ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃                ┃┃                                                                      ┃
+┃  Home          ┃┃  o Buy paint                                  2027-01-05 (18:00) !1  ┃
+┃                ┃┃  o Paint the kitchen                                  -          !1  ┃
+┃                ┃┃    o  Move the table                                  -          !1  ┃
+┃                ┃┃    x  Cover the floor                                 -          !1  ┃
+┃                ┃┃                                                                      ┃
+```
 
 # Screenshots 🖼️
 

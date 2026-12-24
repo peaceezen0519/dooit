@@ -5,7 +5,7 @@ import click
 from platformdirs import user_config_dir, user_data_dir
 
 OLD_CONFIG = Path(user_data_dir("dooit")) / "todo.yaml"
-VERSION = "3.3.4"
+VERSION = "3.4.0"
 
 
 def run_dooit(config: Optional[str] = None, db_path: Optional[str] = None):
