@@ -1,10 +1,10 @@
 from collections import defaultdict
 from functools import cache
-from typing import TYPE_CHECKING, Any, Generic, Optional, TypeVar, Union
+from typing import TYPE_CHECKING, Any, Generic, Optional, Type, TypeVar, Union
 from textual.app import ComposeResult
 from textual.widgets import Label
 from textual.widgets.option_list import Option
-from dooit.api import Todo, Workspace
+from dooit.api import Todo, Workspace, manager
 from dooit.ui.api.events import (
     ModeChanged,
     StartSearch,
@@ -50,11 +50,14 @@ class ModelTree(BaseTree, Generic[ModelType, RenderDictType]):
         self.expaned = defaultdict(bool)
         self._renderers: RenderDictType = render_dict
         self._filter_refresh = False
-        self._model_clipboard = None
 
     @cache
     def get_column_width(self, attr: str) -> int:
         return max(i._get_attr_width(attr) for i in self._renderers.values())
+
+    @property
+    def _model_class(self) -> Type[ModelType]:
+        raise NotImplementedError  # pragma: no cover
 
     @property
     def formatter(self) -> "ModelFormatterBase":
@@ -323,40 +326,54 @@ class ModelTree(BaseTree, Generic[ModelType, RenderDictType]):
 
     @require_highlighted_node
     def copy_model_to_clipboard(self):
-        node_type = self.current_model.__class__.__name__
+        model = self.current_model
+        node_type = model.__class__.__name__
         self.api.notify(f"{node_type} was copied to clipboard")
-        self._model_clipboard = self.current_model.id
+
+        # Kept in the app, so that it can be pasted in any other tree
+        self.app.model_clipboard = (model.__class__, model.id)
+
+    def _get_clipboard_id(self) -> Optional[int]:
+        """
+        The id of the copied model, if it can be pasted in this tree
+        """
+
+        clipboard = self.app.model_clipboard
+        if not clipboard:
+            self.api.notify("No model in clipboard", "error")
+            return None
+
+        model_class, model_id = clipboard
+        if model_class is not self._model_class:
+            name = model_class.__name__.lower()
+            self.api.notify(f"A {name} can't be pasted here", "error")
+            return None
+
+        if manager.session.get(model_class, model_id) is None:
+            self.api.notify("The copied model was removed", "error")
+            return None
+
+        return model_id
 
     def paste_model_from_clipboard(
         self, position: str = "below"
     ) -> Optional[ModelType]:
-        @refresh_tree
-        def add_node(self):
-            if not self._model_clipboard:
-                self.post_message(BarNotification("No model in clipboard", "error"))
-                return None
+        if position not in ["below", "above"]:
+            self.api.notify("Invalid position, use 'below' or 'above'", "error")
+            return None
 
-            if position not in ["below", "above"]:
-                self.post_message(
-                    BarNotification("Invalid position, use 'below' or 'above'", "error")
-                )
-                return None
+        model_id = self._get_clipboard_id()
+        if model_id is None:
+            return None
 
-            if not self.highlighted:
-                order_index = len(self._options)
-            else:
-                order_index = self.current_model.order_index
-                if position == "below":
-                    order_index += 1
+        if self.highlighted is None:
+            order_index, parent = -1, self.model  # after the last item
+        else:
+            order_index = self.current_model.order_index + (position == "below")
+            parent = self.current_model.parent
 
-            if isinstance(self.current_model, Todo):
-                new_model = Todo.clone_from_id(self._model_clipboard, order_index)
-            else:
-                new_model = Workspace.clone_from_id(self._model_clipboard, order_index)
-
-            return new_model
-
-        model = add_node(self)
+        model = self._model_class.clone_from_id(model_id, order_index, parent)
+        self.force_refresh()
         self.highlight_id(model.uuid)
         return model
 
