@@ -1,5 +1,5 @@
 from typing import TYPE_CHECKING, Optional, Union
-from datetime import datetime, timedelta
+from datetime import datetime, time, timedelta
 from typing import List
 from sqlalchemy import ForeignKey, select, nulls_last
 from sqlalchemy.orm import Mapped, mapped_column, relationship, validates
@@ -175,7 +175,12 @@ class Todo(DooitModel):
         if not self.due:
             return False
 
-        return self.pending and self.due < datetime.now()
+        deadline = self.due
+        if deadline.time() == time.min:
+            # A date without a time: the todo can be done until the day is over
+            deadline += timedelta(days=1)
+
+        return self.pending and deadline <= datetime.now()
 
     @classmethod
     def all(cls) -> List["Todo"]:
