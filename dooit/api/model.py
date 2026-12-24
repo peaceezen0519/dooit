@@ -102,6 +102,22 @@ class DooitModel(BaseModel, BaseModelMixin):
 
         manager.commit()
 
+    def _swap_with_sibling(self, offset: int) -> None:
+        """
+        Swap places with the sibling `offset` places further. All siblings get a
+        new index, as the old ones can have gaps or duplicates.
+        """
+
+        siblings = list(self.siblings)
+        index = siblings.index(self)
+        other = index + offset
+        siblings[index], siblings[other] = siblings[other], siblings[index]
+
+        for order_index, model in enumerate(siblings):
+            model.order_index = order_index
+
+        manager.commit()
+
     def shift_up(self) -> bool:
         """
         Shift the item one place up among its siblings
@@ -110,15 +126,7 @@ class DooitModel(BaseModel, BaseModelMixin):
         if self.is_first_sibling():
             return False
 
-        siblings = self.siblings
-        index = siblings.index(self)
-        siblings[index - 1].order_index += 1
-        siblings[index].order_index -= 1
-
-        self.session.add(siblings[index])
-        self.session.add(siblings[index - 1])
-        manager.commit()
-
+        self._swap_with_sibling(-1)
         return True
 
     def _add_sibling(self) -> Self:
@@ -135,15 +143,7 @@ class DooitModel(BaseModel, BaseModelMixin):
         if self.is_last_sibling():
             return False
 
-        siblings = self.siblings
-        index = siblings.index(self)
-        siblings[index + 1].order_index -= 1
-        siblings[index].order_index += 1
-
-        self.session.add(siblings[index])
-        self.session.add(siblings[index + 1])
-        manager.commit()
-
+        self._swap_with_sibling(1)
         return True
 
     def drop(self) -> None:
